@@ -65,15 +65,18 @@ CSS
 
   # Ensure main imports style.css (best-effort)
   if [[ -f src/main.ts ]]; then
-    if command -v rg >/dev/null 2>&1; then
-      if ! rg -q "./style\\.css" src/main.ts 2>/dev/null; then
-        perl -0777 -i -pe 's/(from \'\.\/App\.vue\'\s*;)/$1\nimport "\.\/style\.css";/' src/main.ts || true
-      fi
+    if ! grep -q "style.css" src/main.ts 2>/dev/null; then
+      # Prepend import (safe, idempotent)
+      sed -i "1i import "./style.css";" src/main.ts || true
     fi
   fi
 fi
 
 # 3) Copy standard docs + env example
+# Copy standard GitHub workflows (PR brief + predeploy checks)
+mkdir -p .github/workflows
+cp -rf "$KIT_DIR/templates/.github/workflows/"* .github/workflows/
+
 mkdir -p docs
 cp -f "$KIT_DIR/docs/PROJECT_CHARTER.md" docs/PROJECT_CHARTER.md
 cp -f "$KIT_DIR/docs/DEPLOY_RUNBOOK.md" docs/DEPLOY_RUNBOOK.md

@@ -1,0 +1,70 @@
+name: predeploy-check
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  predeploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Predeploy checks (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "## Predeploy checks" | tee DEPLOY_REPORT.md
+          echo "Generated: $(date -Iseconds)" | tee -a DEPLOY_REPORT.md
+          echo "" | tee -a DEPLOY_REPORT.md
+
+          ok() { echo "OK  - $*" | tee -a DEPLOY_REPORT.md; }
+          warn() { echo "WARN- $*" | tee -a DEPLOY_REPORT.md; }
+          fail() { echo "FAIL- $*" | tee -a DEPLOY_REPORT.md; }
+
+          # .env hygiene
+          if [[ -f .env.example ]]; then ok ".env.example present"; else warn ".env.example missing"; fi
+
+          tracked_env=$(git ls-files '.env' '.env.*' || true)
+          bad_env=$(echo "$tracked_env" | sed '/^\.env\.example$/d' | sed '/^$/d' || true)
+          if [[ -n "$bad_env" ]]; then
+            fail "tracked env-like files detected:";
+            echo "$bad_env" | sed 's/^/  - /' | tee -a DEPLOY_REPORT.md
+          else
+            ok "no tracked .env files";
+          fi
+
+          # naive secret grep (best-effort)
+          # NOTE: heuristic only. Keep patterns minimal to avoid noise.
+          hits=$(rg -n "-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|\bsk-[A-Za-z0-9]{20,}\b" . --hidden --glob '!node_modules/**' --glob '!.git/**' || true)
+          if [[ -n "$hits" ]]; then
+            fail "possible secrets found (heuristic)";
+            echo "$hits" | head -n 50 | sed 's/^/  /' | tee -a DEPLOY_REPORT.md
+          else
+            ok "no obvious secrets (heuristic)";
+          fi
+
+          # Node build (optional)
+          if [[ -f package.json ]]; then
+            ok "package.json present"
+            npm ci
+            npm run -s build --if-present
+            ok "npm build (if present) completed"
+          else
+            ok "no package.json (skip node build)"
+          fi
+
+          # exit non-zero if any FAIL lines
+          if rg -q '^FAIL-' DEPLOY_REPORT.md; then
+            echo "\nResult: FAIL" | tee -a DEPLOY_REPORT.md
+            exit 2
+          fi
+          echo "\nResult: OK" | tee -a DEPLOY_REPORT.md
+
+      - name: Upload deploy report
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-report
+          path: DEPLOY_REPORT.md

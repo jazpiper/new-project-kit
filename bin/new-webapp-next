@@ -42,6 +42,10 @@ corepack pnpm dlx create-next-app@latest "$NAME" \
 cd "$DEST"
 
 # Copy standard docs + env example
+# Copy standard GitHub workflows (PR brief + predeploy checks)
+mkdir -p .github/workflows
+cp -rf "$KIT_DIR/templates/.github/workflows/"* .github/workflows/
+
 mkdir -p docs
 cp -f "$KIT_DIR/docs/PROJECT_CHARTER.md" docs/PROJECT_CHARTER.md
 cp -f "$KIT_DIR/docs/DEPLOY_RUNBOOK.md" docs/DEPLOY_RUNBOOK.md

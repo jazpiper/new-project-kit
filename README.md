@@ -49,6 +49,9 @@ cd /home/ubuntu/project/new-project-kit
 
 Every scaffold includes:
 
+- `.github/workflows/pr-brief.yml` — generates `PR_BRIEF.md` artifact on PR
+- `.github/workflows/predeploy-check.yml` — predeploy checks + `DEPLOY_REPORT.md` artifact
+
 - `docs/PROJECT_CHARTER.md` — 1-page charter
 - `docs/DEPLOY_RUNBOOK.md` — deployment checklist/runbook
 - `docs/RELEASE_CHECKLIST.md` — QA release checklist
