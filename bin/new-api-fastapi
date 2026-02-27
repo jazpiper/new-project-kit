@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Non-interactive scaffold: FastAPI (Python)
+# Usage: ./bin/new-api-fastapi <project-slug> [--no-install]
+
+if [[ ${1:-} == "" || ${1:-} == "-h" || ${1:-} == "--help" ]]; then
+  echo "Usage: $0 <project-slug> [--no-install]"
+  exit 0
+fi
+
+NAME="$1"
+NO_INSTALL="false"
+if [[ ${2:-} == "--no-install" ]]; then
+  NO_INSTALL="true"
+fi
+
+ROOT="/home/ubuntu/project"
+DEST="$ROOT/$NAME"
+KIT_DIR="/home/ubuntu/project/new-project-kit"
+
+if [[ -e "$DEST" ]]; then
+  echo "error: destination exists: $DEST" >&2
+  exit 1
+fi
+
+mkdir -p "$DEST/app" "$DEST/docs" "$DEST/tests"
+cd "$DEST"
+
+git init >/dev/null
+
+cat > requirements.txt <<'TXT'
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+TXT
+
+cat > app/main.py <<'PY'
+from fastapi import FastAPI
+
+app = FastAPI()
+
+
+@app.get("/health")
+def health():
+    return {"ok": True}
+PY
+
+cat > .gitignore <<'TXT'
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+TXT
+
+cat > README.md <<'MD'
+# API
+
+## Run
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -U pip
+pip install -r requirements.txt
+
+uvicorn app.main:app --reload --port 8000
+```
+
+## Health
+
+- http://127.0.0.1:8000/health
+MD
+
+# Copy standard docs + env example
+cp -f "$KIT_DIR/docs/PROJECT_CHARTER.md" docs/PROJECT_CHARTER.md
+cp -f "$KIT_DIR/docs/DEPLOY_RUNBOOK.md" docs/DEPLOY_RUNBOOK.md
+cp -f "$KIT_DIR/docs/RELEASE_CHECKLIST.md" docs/RELEASE_CHECKLIST.md
+cp -f "$KIT_DIR/docs/OBSERVABILITY.md" docs/OBSERVABILITY.md
+
+cat > .env.example <<'ENV'
+# Example env vars (no secrets)
+ENV
+
+if [[ "$NO_INSTALL" == "false" ]]; then
+  python3 -m venv .venv
+  ./.venv/bin/pip install -U pip >/dev/null
+  ./.venv/bin/pip install -r requirements.txt >/dev/null
+fi
+
+git add -A
+git commit -m "chore: scaffold $NAME" >/dev/null 2>&1 || true
+
+echo "ok: created $DEST"

@@ -24,21 +24,23 @@ if [[ -e "$DEST" ]]; then
   exit 1
 fi
 
-command -v pnpm >/dev/null 2>&1 || { echo "error: pnpm not found" >&2; exit 1; }
+# Prefer pnpm via corepack (pnpm shim may not be in PATH)
+command -v corepack >/dev/null 2>&1 || { echo "error: corepack not found" >&2; exit 1; }
+PNPM=(corepack pnpm)
 
 mkdir -p "$ROOT"
 cd "$ROOT"
 
 # 1) Create Vite app (non-interactive)
-pnpm dlx create-vite@latest "$NAME" --template vue-ts
+"${PNPM[@]}" dlx create-vite@latest "$NAME" --template vue-ts
 
 cd "$DEST"
 
 # 2) Tailwind
 if [[ "$NO_INSTALL" == "false" ]]; then
-  pnpm install
-  pnpm add -D tailwindcss postcss autoprefixer
-  pnpm dlx tailwindcss init -p
+  "${PNPM[@]}" install
+  "${PNPM[@]}" add -D tailwindcss postcss autoprefixer
+  "${PNPM[@]}" dlx tailwindcss init -p
 
   # Tailwind config
   cat > tailwind.config.js <<'JS'
@@ -63,8 +65,10 @@ CSS
 
   # Ensure main imports style.css (best-effort)
   if [[ -f src/main.ts ]]; then
-    if ! rg -q "./style\\.css" src/main.ts 2>/dev/null; then
-      perl -0777 -i -pe 's/(from \'\.\/App\.vue\'\s*;)/$1\nimport "\.\/style\.css";/' src/main.ts || true
+    if command -v rg >/dev/null 2>&1; then
+      if ! rg -q "./style\\.css" src/main.ts 2>/dev/null; then
+        perl -0777 -i -pe 's/(from \'\.\/App\.vue\'\s*;)/$1\nimport "\.\/style\.css";/' src/main.ts || true
+      fi
     fi
   fi
 fi

@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Non-interactive scaffold: Node.js CLI (TypeScript)
+# Usage: ./bin/new-cli-node <project-slug> [--no-install]
+
+if [[ ${1:-} == "" || ${1:-} == "-h" || ${1:-} == "--help" ]]; then
+  echo "Usage: $0 <project-slug> [--no-install]"
+  exit 0
+fi
+
+NAME="$1"
+NO_INSTALL="false"
+if [[ ${2:-} == "--no-install" ]]; then
+  NO_INSTALL="true"
+fi
+
+ROOT="/home/ubuntu/project"
+DEST="$ROOT/$NAME"
+KIT_DIR="/home/ubuntu/project/new-project-kit"
+
+if [[ -e "$DEST" ]]; then
+  echo "error: destination exists: $DEST" >&2
+  exit 1
+fi
+
+mkdir -p "$DEST/src" "$DEST/docs"
+cd "$DEST"
+
+git init >/dev/null
+
+cat > package.json <<JSON
+{
+  "name": "$NAME",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "$NAME": "./dist/index.js"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "lint": "echo 'no lint yet'",
+    "test": "vitest run"
+  }
+}
+JSON
+
+cat > tsconfig.json <<'JSON'
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}
+JSON
+
+cat > src/index.ts <<'TS'
+#!/usr/bin/env node
+
+console.log("hello from cli");
+TS
+
+chmod +x src/index.ts || true
+
+cat > .gitignore <<'TXT'
+node_modules/
+dist/
+.env
+.env.*
+TXT
+
+# Copy standard docs + env example
+cp -f "$KIT_DIR/docs/PROJECT_CHARTER.md" docs/PROJECT_CHARTER.md
+cp -f "$KIT_DIR/docs/DEPLOY_RUNBOOK.md" docs/DEPLOY_RUNBOOK.md
+cp -f "$KIT_DIR/docs/RELEASE_CHECKLIST.md" docs/RELEASE_CHECKLIST.md
+cp -f "$KIT_DIR/docs/OBSERVABILITY.md" docs/OBSERVABILITY.md
+
+cat > .env.example <<'ENV'
+# Example env vars (no secrets)
+ENV
+
+if [[ "$NO_INSTALL" == "false" ]]; then
+  npm install
+  npm install -D typescript tsx vitest @types/node
+fi
+
+git add -A
+git commit -m "chore: scaffold $NAME" >/dev/null 2>&1 || true
+
+echo "ok: created $DEST"

@@ -10,21 +10,44 @@ This repo is *not* a framework — it's a repeatable workflow.
 
 ## Quick start
 
-### 1) Create a new Vue+Vite+TS+Tailwind webapp
+All generators create projects under:
+
+- `/home/ubuntu/project/<your-app>`
+
+### Webapp: Vue + Vite + TS + Tailwind
 
 ```bash
 cd /home/ubuntu/project/new-project-kit
-./bin/new-webapp-vue my-app
+./bin/new-webapp-vue my-vue-app
 ```
 
-This will create:
-- `/home/ubuntu/project/my-app` (new repo)
-- a working Vite app (`vue-ts` template)
-- Tailwind wired up
-- `docs/` runbooks + templates copied in
-- initial git commit
+### Webapp: Next.js + TS + Tailwind (App Router)
+
+```bash
+./bin/new-webapp-next my-next-app
+```
+
+### Node CLI: TypeScript
+
+```bash
+./bin/new-cli-node my-cli
+```
+
+### API: FastAPI
+
+```bash
+./bin/new-api-fastapi my-api
+```
+
+### Skip installing dependencies
+
+```bash
+./bin/new-webapp-next my-next-app --no-install
+```
 
 ## What it generates
+
+Every scaffold includes:
 
 - `docs/PROJECT_CHARTER.md` — 1-page charter
 - `docs/DEPLOY_RUNBOOK.md` — deployment checklist/runbook
