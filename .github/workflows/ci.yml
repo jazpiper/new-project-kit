@@ -1,0 +1,16 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  bash-n:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bash -n
+        run: |
+          bash -n bin/new-webapp-vue
+          bash -n bin/new-webapp-next
+          bash -n bin/new-cli-node
+          bash -n bin/new-api-fastapi
