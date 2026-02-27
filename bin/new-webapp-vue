@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Non-interactive scaffold: Vue 3 + Vite + TypeScript + Tailwind
+# Usage: ./bin/new-webapp-vue <project-slug> [--no-install]
+
+if [[ ${1:-} == "" || ${1:-} == "-h" || ${1:-} == "--help" ]]; then
+  echo "Usage: $0 <project-slug> [--no-install]"
+  exit 0
+fi
+
+NAME="$1"
+NO_INSTALL="false"
+if [[ ${2:-} == "--no-install" ]]; then
+  NO_INSTALL="true"
+fi
+
+ROOT="/home/ubuntu/project"
+DEST="$ROOT/$NAME"
+KIT_DIR="/home/ubuntu/project/new-project-kit"
+
+if [[ -e "$DEST" ]]; then
+  echo "error: destination exists: $DEST" >&2
+  exit 1
+fi
+
+command -v pnpm >/dev/null 2>&1 || { echo "error: pnpm not found" >&2; exit 1; }
+
+mkdir -p "$ROOT"
+cd "$ROOT"
+
+# 1) Create Vite app (non-interactive)
+pnpm dlx create-vite@latest "$NAME" --template vue-ts
+
+cd "$DEST"
+
+# 2) Tailwind
+if [[ "$NO_INSTALL" == "false" ]]; then
+  pnpm install
+  pnpm add -D tailwindcss postcss autoprefixer
+  pnpm dlx tailwindcss init -p
+
+  # Tailwind config
+  cat > tailwind.config.js <<'JS'
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: [
+    "./index.html",
+    "./src/**/*.{vue,js,ts,jsx,tsx}",
+  ],
+  theme: { extend: {} },
+  plugins: [],
+}
+JS
+
+  # Add Tailwind directives
+  mkdir -p src
+  cat > src/style.css <<'CSS'
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+CSS
+
+  # Ensure main imports style.css (best-effort)
+  if [[ -f src/main.ts ]]; then
+    if ! rg -q "./style\\.css" src/main.ts 2>/dev/null; then
+      perl -0777 -i -pe 's/(from \'\.\/App\.vue\'\s*;)/$1\nimport "\.\/style\.css";/' src/main.ts || true
+    fi
+  fi
+fi
+
+# 3) Copy standard docs + env example
+mkdir -p docs
+cp -f "$KIT_DIR/docs/PROJECT_CHARTER.md" docs/PROJECT_CHARTER.md
+cp -f "$KIT_DIR/docs/DEPLOY_RUNBOOK.md" docs/DEPLOY_RUNBOOK.md
+cp -f "$KIT_DIR/docs/RELEASE_CHECKLIST.md" docs/RELEASE_CHECKLIST.md
+cp -f "$KIT_DIR/docs/OBSERVABILITY.md" docs/OBSERVABILITY.md
+
+cat > .env.example <<'ENV'
+# Example env vars (no secrets)
+# VITE_API_BASE_URL=https://api.example.com
+ENV
+
+# 4) Init git + first commit
+if [[ ! -d .git ]]; then
+  git init
+fi
+
+git add -A
+git commit -m "chore: scaffold $NAME" >/dev/null 2>&1 || true
+
+echo "ok: created $DEST"
