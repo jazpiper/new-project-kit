@@ -12,12 +12,12 @@ This repo is *not* a framework — it's a repeatable workflow.
 
 All generators create projects under:
 
-- `/home/ubuntu/project/<your-app>`
+- `~/project/<your-app>` (configurable via `PROJECTS_ROOT`)
 
 ### Webapp: Vue + Vite + TS + Tailwind
 
 ```bash
-cd /home/ubuntu/project/new-project-kit
+cd /path/to/new-project-kit
 ./bin/new-webapp-vue my-vue-app
 ```
 

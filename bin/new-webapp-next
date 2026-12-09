@@ -15,9 +15,10 @@ if [[ ${2:-} == "--no-install" ]]; then
   NO_INSTALL="true"
 fi
 
-ROOT="/home/ubuntu/project"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+KIT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT="${PROJECTS_ROOT:-$HOME/project}"
 DEST="$ROOT/$NAME"
-KIT_DIR="/home/ubuntu/project/new-project-kit"
 
 if [[ -e "$DEST" ]]; then
   echo "error: destination exists: $DEST" >&2
